@@ -15,7 +15,7 @@ openApiGenerate {
     configOptions.put("library", "jvm-retrofit2")
     configOptions.put("useCoroutines", "true")
     configOptions.put("useResponseAsReturnType", "true")
-    configOptions.put("serializationLibrary", "jackson")
+    configOptions.put("serializationLibrary", "gson")
     configOptions.put("failOnUnknownProperties", "false")
 }
 

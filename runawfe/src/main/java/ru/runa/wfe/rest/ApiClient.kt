@@ -3,25 +3,20 @@ package ru.runa.wfe.rest
 import android.net.Uri
 import android.util.Log
 import android.webkit.URLUtil
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.registerKotlinModule
+import com.google.gson.GsonBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import retrofit2.Retrofit
-import retrofit2.converter.jackson.JacksonConverterFactory
-import retrofit2.converter.scalars.ScalarsConverterFactory
+import retrofit2.converter.gson.GsonConverterFactory
 import ru.runa.wfe.restapi.client.AuthControllerApi
 import ru.runa.wfe.restapi.client.ChatControllerApi
 import ru.runa.wfe.restapi.client.TaskControllerApi
 import ru.runa.wfe.restapi.infrastructure.ApiClient
-import ru.runa.wfe.restapi.model.MessageAddedBroadcast
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.time.OffsetDateTime
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
@@ -45,22 +40,12 @@ object ApiClient {
         get() = Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(okHttpClientBuilder.build())
-            // Jackson doesn't work well with text/plain responses
-            .addConverterFactory(ScalarsConverterFactory.create())
-            .addConverterFactory(JacksonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(AuthControllerApi::class.java)
 
     private val okHttpClientBuilder = OkHttpClient.Builder()
         .callTimeout(1, TimeUnit.MINUTES)
-
-    val mapper: ObjectMapper = ObjectMapper()
-        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-        .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
-        .registerModules(JavaTimeModule())
-        .registerKotlinModule()
-        .findAndRegisterModules()
-        .addMixIn(MessageAddedBroadcast::class.java, MessageAddedBroadcastMixin::class.java)
 
     fun isApiClientInitialized(): Boolean = this::basicApiClient.isInitialized
 
@@ -79,10 +64,9 @@ object ApiClient {
         basicApiClient = ApiClient(
             baseUrl,
             okHttpClientBuilder,
-            mapper,
-            null,
-            listOf(),
-            listOf(JacksonConverterFactory.create(mapper))
+            GsonBuilder()
+                .registerTypeAdapterFactory(ActorTypeAdapterFactory())
+                .registerTypeAdapter(OffsetDateTime::class.java, CreationDateTypeAdapter())
         )
         basicApiClient.addAuthorization("token", ApiInterceptor())
     }
