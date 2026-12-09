@@ -1,7 +1,9 @@
 package ru.runa.wfe.rest
 
 import android.util.Log
-import com.google.gson.JsonParser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import ru.runa.wfe.R
 import ru.runa.wfe.data.PreferencesManager
 import ru.runa.wfe.restapi.model.WfeCredentials
@@ -16,6 +18,9 @@ object TokenManager {
 
     fun clearToken() {
         token = ""
+    }
+
+    fun clearSub() {
         sub = ""
     }
 
@@ -27,13 +32,16 @@ object TokenManager {
     }
 
     private fun checkExpirationAndSetSub(payload: String): Boolean {
-        val jsonPayload = JsonParser.parseString(payload).asJsonObject
-        val expiration = jsonPayload.get("exp")
-        if (expiration != null) {
+        val jsonPayload = JSONObject(payload)
+        val expiration = jsonPayload.optString("exp")
+        if (expiration.isNotBlank()) {
             val currentTime = Instant.now().epochSecond
             val expirationTime = expiration.toString().toLongOrNull()
             if (expirationTime != null && expirationTime > currentTime) {
-                jsonPayload.get("sub")?.let { sub = it.asString }
+                val subValue = jsonPayload.optString("sub")
+                if (subValue.isNotBlank()) {
+                    sub = subValue
+                }
                 return true
             }
         }
@@ -42,29 +50,31 @@ object TokenManager {
 
     private fun checkToken(token: String = this.token): Boolean {
         if (token.isNotEmpty()) {
-            val payload = getTokenPayloadString(token)
-            return (payload.isNotBlank() || payload.isNotEmpty())
-                    && checkExpirationAndSetSub(payload)
+            return checkExpirationAndSetSub(getTokenPayloadString(token))
         }
         return false
     }
 
-    suspend fun loadToken(preferencesManager: PreferencesManager): Boolean {
-        try {
-            val loadedToken = preferencesManager
-                .getSecureValue(PreferencesManager.TOKEN, String::class.java)
-            loadedToken?.let {
-                if (checkToken(it)) {
-                    this.token = loadedToken
-                    return true
-                }
-                return false
-            } ?: false
-        } catch (ex: Exception) {
-            Log.e(this.javaClass.simpleName, ex.message.toString())
+    suspend fun loadToken(preferencesManager: PreferencesManager): Boolean =
+        withContext(Dispatchers.IO) {
+            try {
+                val loadedToken = preferencesManager
+                    .getSecureValue(PreferencesManager.TOKEN, String::class.java)
+                loadedToken?.let {
+                    if (checkToken(it)) {
+                        token = loadedToken
+                        return@withContext true
+                    } else {
+                        clearSub()
+                        clearToken()
+                    }
+                    return@withContext false
+                } ?: false
+            } catch (ex: Exception) {
+                Log.e(this.javaClass.simpleName, ex.message.toString())
+            }
+            return@withContext false
         }
-        return false
-    }
 
     suspend fun requestToken(credentials: WfeCredentials): LoginResult {
         return try {

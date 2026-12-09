@@ -13,7 +13,6 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.converter.jackson.JacksonConverterFactory
 import retrofit2.converter.scalars.ScalarsConverterFactory
 import ru.runa.wfe.restapi.client.AuthControllerApi
@@ -48,14 +47,14 @@ object ApiClient {
             .client(okHttpClientBuilder.build())
             // Jackson doesn't work well with text/plain responses
             .addConverterFactory(ScalarsConverterFactory.create())
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(JacksonConverterFactory.create())
             .build()
             .create(AuthControllerApi::class.java)
 
     private val okHttpClientBuilder = OkHttpClient.Builder()
         .callTimeout(1, TimeUnit.MINUTES)
 
-    private val mapper = ObjectMapper()
+    val mapper: ObjectMapper = ObjectMapper()
         .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
         .configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false)
         .registerModules(JavaTimeModule())
@@ -116,20 +115,22 @@ object ApiClient {
                 .url("${clearBaseUrl}/wfe/version")
                 .get()
                 .build()
-            val response = OkHttpClient.Builder()
+            return@withContext OkHttpClient.Builder()
                 .connectTimeout(3, TimeUnit.SECONDS)
                 .build()
                 .newCall(versionRequest)
                 .execute()
-            return@withContext if (!response.isSuccessful) {
-                Log.e(this::class.simpleName, "Failed server check: ${response.code}")
-                ServerCheckResult.Invalid
-            } else if (response.body?.string().isNullOrBlank()) {
-                Log.e(this::class.simpleName, "Failed server check: empty response")
-                ServerCheckResult.Invalid
-            } else {
-                ServerCheckResult.Valid(clearBaseUrl)
-            }
+                .use { response ->
+                    if (!response.isSuccessful) {
+                        Log.e(this::class.simpleName, "Failed server check: ${response.code}")
+                        ServerCheckResult.Invalid
+                    } else if (response.body?.string().isNullOrBlank()) {
+                        Log.e(this::class.simpleName, "Failed server check: empty response")
+                        ServerCheckResult.Invalid
+                    } else {
+                        ServerCheckResult.Valid(clearBaseUrl)
+                    }
+                }
         } catch (ex: Exception) {
             when (ex) {
                 is SocketTimeoutException, is IOException -> {
