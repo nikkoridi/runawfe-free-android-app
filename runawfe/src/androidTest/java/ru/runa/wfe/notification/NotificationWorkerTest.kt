@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-class NotificationWorkerTest  {
+class NotificationWorkerTest {
     private lateinit var context: Context
 
     @Before
@@ -30,7 +30,10 @@ class NotificationWorkerTest  {
 
     @Test
     fun testNotificationWorkerFastWork() {
-        val worker = TestListenableWorkerBuilder<NotificationWorker>(context, workDataOf("fastCheck" to true)).build()
+        val worker = TestListenableWorkerBuilder<NotificationWorker>(
+            context,
+            workDataOf("fastCheck" to true)
+        ).build()
         runBlocking {
             val result = worker.doWork()
             assertEquals(Result.success(), result)

@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import io.mockk.Runs
+import io.mockk.coEvery
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -43,7 +44,7 @@ class NotificationSchedulerTest {
             PreferencesManager.Companion.getInstance(any())
         } returns preferencesManagerMock
 
-        io.mockk.coEvery {
+        coEvery {
             preferencesManagerMock.setKey<Any>(any(), any())
         } just Runs
     }
@@ -61,7 +62,7 @@ class NotificationSchedulerTest {
     }
 
     private fun setLastCheck(lastCheck: Long) {
-        io.mockk.every {
+        coEvery {
             preferencesManagerMock.getValue(PreferencesManager.LAST_CHECK, any())
         } returns OffsetDateTime.now().minusMinutes(lastCheck).toString() // Fast work: < 15 min
 

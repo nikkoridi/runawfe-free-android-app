@@ -35,7 +35,7 @@ class PreferencesManagerTest {
     }
 
     @Test
-    fun getUnsetValue() {
+    fun getUnsetValue() = runTest {
         val wrongKey = stringPreferencesKey("wrongKey")
         val getValue = preferencesManager.getValue(wrongKey, defaultValue)
         assertEquals(defaultValue, getValue)

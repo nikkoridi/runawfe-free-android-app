@@ -10,8 +10,8 @@ import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Test
 import org.junit.Rule
+import org.junit.Test
 import ru.runa.wfe.notification.NotificationHelpers.NotificationType
 
 class NotificationHelpersTest {
@@ -21,6 +21,7 @@ class NotificationHelpersTest {
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
     private val type = NotificationType.DEFAULT
+
     @get:Rule
     val notificationPermission: GrantPermissionRule = TestHelpers.grantPostNotificationPermission()
 
@@ -48,8 +49,10 @@ class NotificationHelpersTest {
         val importance = 3
         val channel = helpers.getOrCreateChannel(type, importance)
 
-        assertNotNull("Channel ${type.channelId} should exist after getOrCreateChannel() call",
-            channel)
+        assertNotNull(
+            "Channel ${type.channelId} should exist after getOrCreateChannel() call",
+            channel
+        )
         assertEquals(channel.importance, importance)
         assertEquals(channel.id, type.channelId)
         assertEquals(channel.name, context.getString(type.titleResId))
