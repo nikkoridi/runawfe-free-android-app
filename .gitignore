@@ -18,6 +18,7 @@ local.properties
 /runawfe/original/
 /runawfe/parallel/
 /gradle/
+!/gradle/wrapper/gradle-wrapper.properties
 gradlew
 gradlew.bat
 .kotlin
