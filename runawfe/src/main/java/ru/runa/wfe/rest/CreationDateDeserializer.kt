@@ -14,15 +14,16 @@ class CreationDateDeserializer : StdDeserializer<OffsetDateTime>(OffsetDateTime:
     private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
         .withZone(ZoneOffset.UTC)
 
-    override fun deserialize(p: JsonParser?, ctxt: DeserializationContext?): OffsetDateTime {
+    override fun deserialize(p: JsonParser?, ctxt: DeserializationContext?): OffsetDateTime? {
+        if (p == null) return null
         return try {
-            LocalDateTime.parse(p?.text, dateFormatter)
+            LocalDateTime.parse(p.text, dateFormatter)
                 .atOffset(OffsetDateTime.now().offset)
         } catch (ex: DateTimeParseException) {
             try {
-                OffsetDateTime.parse(p?.text, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+                OffsetDateTime.parse(p.text, DateTimeFormatter.ISO_OFFSET_DATE_TIME)
             } catch (ex: Exception) {
-                throw JsonMappingException(p, "Parse error for date ${p?.text}: ${ex.message}")
+                throw JsonMappingException(p, "Parse error for date ${p.text}: ${ex.message}")
             }
         }
     }

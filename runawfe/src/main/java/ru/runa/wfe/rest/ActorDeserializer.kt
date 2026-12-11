@@ -8,8 +8,9 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer
 import ru.runa.wfe.restapi.model.Actor
 
 class ActorDeserializer : StdDeserializer<Actor>(Actor::class.java) {
-    override fun deserialize(p: JsonParser?, ctxt: DeserializationContext?): Actor {
-        return when (p?.currentToken()) {
+    override fun deserialize(p: JsonParser?, ctxt: DeserializationContext?): Actor? {
+        if (p == null) return null
+        return when (p.currentToken()) {
             JsonToken.VALUE_STRING -> {
                 Actor(name = p.text)
             }
